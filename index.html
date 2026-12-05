@@ -5,24 +5,11 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, interactive-widget=resizes-content">
 <meta name="theme-color" content="#4c2b86">
 <title>Сменка — один день из профессии</title>
+<link rel="stylesheet" href="app.css">
 <link rel="stylesheet" href="style.css">
-<script src="content.js" defer></script>
 <script src="app.js" defer></script>
 </head>
 <body>
-<div class="phone">
-<header id="masthead" hidden><button class="logo" data-go="home" aria-label="Сменка, на главную"><img src="logo.svg" alt="Сменка"></button></header>
-<main id="screen"></main>
-<nav id="tabs" aria-label="Разделы" hidden>
-  <div class="tab-background" aria-hidden="true">
-    <i class="nav-fill left"></i>
-    <svg class="notch" viewBox="0 0 90 60" preserveAspectRatio="none"><path d="M0 0C22 0 20 40 45 40S68 0 90 0V60H0Z"/></svg>
-    <i class="nav-fill right"></i>
-  </div>
-  <button data-go="home" aria-label="Главная"><span data-icon="home"></span></button>
-  <button data-go="feed" aria-label="Лента"><span data-icon="feed"></span></button>
-  <button data-go="profile" aria-label="Профиль"><span data-icon="profile"></span></button>
-</nav>
-</div>
+<div id="root"></div>
 </body>
 </html>
