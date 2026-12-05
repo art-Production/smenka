@@ -335,8 +335,8 @@ function Cards({ ids, tiles = false, descriptions = {}, showKind = false }) {
         <img className={marks[id] ? 'brand-mark' : ''} src={marks[id] || cover + '.webp'} alt="" />
         <div className="row-title">{title}
           {meta && <p>{meta}</p>}
-          {descriptions[id] && <p className="relation-reason">{descriptions[id]}</p>}
         </div><Favorite id={id} />
+        {descriptions[id] && <p className="relation-reason">{descriptions[id]}</p>}
       </article>
   })}</div>
 }
@@ -375,8 +375,11 @@ function Catalog() {
   </>
 }
 
-function Disclosure({ label, children }) {
-  return <details className="disclosure"><summary><span className="closed-label">{label}</span><span className="open-label">Скрыть</span><Icon name="down" /></summary><div className="disclosure-body">{children}</div></details>
+function Disclosure({ label, persistentLabel = false, children }) {
+  return <details className="disclosure"><summary>
+    {persistentLabel ? <span>{label}</span> : <><span className="closed-label">{label}</span><span className="open-label">Скрыть</span></>}
+    <Icon name="down" />
+  </summary><div className="disclosure-body">{children}</div></details>
 }
 
 function SalaryCard({ value, note, role }) {
@@ -424,7 +427,13 @@ function Detail() {
       : []
   const shift = shiftCatalog[route.id]
   const website = item.sources?.[0]?.[1]
-  return <><Title back>{item.title}</Title><p className="muted">{item.short}</p>
+  return <div className="detail-screen">
+    {item.kind === 'profession' ? <Title back>{item.title}</Title> :
+      <div className="detail-heading">
+        <div className="detail-heading-label"><Back /><span>{categories[item.kind].singular}</span></div>
+        <Title>{item.title}</Title>
+      </div>}
+    <p className="muted detail-description">{item.short}</p>
     {shift && <section className="shift-invite">
       <p>{shift.caseName || 'Шесть рабочих ситуаций за одну смену.'}</p>
       <button className="btn" onClick={() => start('shift', route.id)}>Пройти смену <Icon name="arrow" /></button>
@@ -440,7 +449,7 @@ function Detail() {
     {item.kind === 'company' && <Links title="Профессии в компании" ids={item.careers} tiles />}
     {item.kind === 'company' ? <Section title="О компании"><p>{item.overview}</p>{item.highlights?.map(text => <p key={text}>{text}</p>)}</Section> :
       !item.faculties && <Disclosure label="Читать обзор"><p>{item.overview}</p></Disclosure>}
-    {item.subjects && <div className="section subjects"><Disclosure label="Смотреть предметы"><ol>{(disciplines[route.id] || item.subjects.map(subject => [subject])).map(([subject, purpose]) => <li key={subject}><strong>{subject}</strong>{purpose && <p>{purpose}</p>}</li>)}</ol></Disclosure></div>}
+    {item.subjects && <div className="section subjects"><Disclosure label="Дисциплины" persistentLabel><ol>{(disciplines[route.id] || item.subjects.map(subject => [subject])).map(([subject, purpose]) => <li key={subject}><strong>{subject}</strong>{purpose && <p>{purpose}</p>}</li>)}</ol></Disclosure></div>}
     {item.kind !== 'company' && <Links title="Связанные профессии"
       ids={careers} descriptions={item.careerReasons} />}
     {item.kind !== 'university' && <Links title="Где учиться по этому направлению" ids={specialties} descriptions={programReasons} tiles />}
@@ -455,7 +464,7 @@ function Detail() {
       <div className="partnership-text">{item.highlights?.map(text => <p key={text}>{text}</p>)}</div><Cards ids={item.partners} />
     </Section>}
     {website && item.kind === 'company' && <Section title="Полезные ссылки"><a className="pill entry-link" href={website}>{item.sources[0][0]} <Icon name="arrow" /></a></Section>}
-  </>
+  </div>
 }
 
 function Profile() {
@@ -466,8 +475,10 @@ function Profile() {
   return <><Title>Профиль</Title><div className="profile-heading"><h2>{name || 'Заполни свой профиль'}</h2>
     {(grade || city) && <p className="muted">{[grade && grade + ' класс', city].filter(Boolean).join(' · ')}</p>}
     {exam && <p className="small muted">{[exam, ...(subjects || [])].join(' · ')}</p>}</div>
-    <button className="pill" onClick={() => go('edit-profile')}>Редактировать данные</button>
-    <button className="pill full between" onClick={() => go('favorites')}>♡ Избранное →</button>
+    <div className="profile-actions">
+      <button className="pill" onClick={() => go('edit-profile')}>Редактировать данные</button>
+      <button className="pill" onClick={() => go('favorites')}>♡ Избранное</button>
+    </div>
     <Section title="История прохождения">
       <div className="switch" aria-label="Тип истории">
         <button aria-pressed={tests} onClick={() => setHistoryKind('tests')}>Тесты</button>
@@ -658,7 +669,7 @@ function ShiftResult() {
       {shifts.map((scene, index) => record.answers && <article className={'decision ' + (record.answers[index] === scene.best ? 'correct' : 'incorrect')} key={scene.title}><h3>{scene.title}</h3>
         <p className="decision-status"><strong>{record.answers[index] === scene.best ? 'Верное решение' : 'Стоило поступить иначе'}</strong></p>
         <p>Твой ответ: {scene.choices[record.answers[index]]}.</p>
-        <p>Рекомендуемое действие: {scene.choices[scene.best]}.</p>
+        {record.answers[index] !== scene.best && <p>Рекомендуемое действие: {scene.choices[scene.best]}.</p>}
         <p>{scene.explanation || shiftDebrief[index]}</p>
       </article>)}
     </details>}
