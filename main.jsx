@@ -186,8 +186,8 @@ function App() {
   </Demo.Provider>
 }
 
-function Title({ children, back = false, extra }) {
-  return <div className="titlebar">{back && <Back />}<h1 tabIndex={-1}>{children}</h1>{extra}</div>
+function Title({ children, back = false }) {
+  return <div className="titlebar">{back && <Back />}<h1 tabIndex={-1}>{children}</h1></div>
 }
 
 function Back() {
@@ -356,16 +356,16 @@ function Catalog() {
       (!query || [item.title, item.short, item.code, item.direction, item.area, categories[item.kind].singular].some(value => value?.toLocaleLowerCase('ru').includes(query)))
   })
   return <>
-    <Title back={Boolean(route.kind)} extra={<div className="catalog-tools">
+    <div className="catalog-toolbar">
+      <Search key={route.query ?? ''} initial={route.query} />
       <button className="round filter" onClick={() => setFilters(!filters)} aria-expanded={filters} aria-label="Фильтры"><Icon name="filter" /></button>
       <button className="round" onClick={() => setTileView(!tileView)} aria-label={tileView ? 'Показать списком' : 'Показать плиткой'}><Icon name={tileView ? 'list' : 'grid'} /></button>
-    </div>}>{categories[route.kind]?.title || 'Лента'}</Title>
+    </div>
     <div className="chips" aria-label="Категории">
       <button className={'chip' + (!route.kind ? ' selected' : '')} onClick={() => go('feed', { query: route.query, area })}>Все</button>
       {Object.entries(categories).map(([id, category]) => <button key={id} className={'chip' + (route.kind === id ? ' selected' : '')} aria-pressed={route.kind === id}
         onClick={() => id !== route.kind && go('category', { kind: id, query: route.query, area }, route.kind ? 'replace' : undefined)}>{category.singular}</button>)}
     </div>
-    <Search key={route.query ?? ''} initial={route.query} />
     {filters && <section className="filter-panel"><h2>Фильтры</h2><label>Направление<select value={area} onChange={event => setRoute({ area: event.target.value })}><option value="">Все направления</option>
       {['Нефтегаз', 'ИТ', 'Инженерия', 'Менеджмент', 'Образование'].map(value => <option key={value}>{value}</option>)}</select></label>
       {route.kind && <div className="filter-favorite"><Favorite id={route.kind} category />Избранное</div>}
@@ -383,7 +383,7 @@ function Disclosure({ label, persistentLabel = false, children }) {
 }
 
 function SalaryCard({ value, note, role }) {
-  return <article className="salary">
+  return <article className={'salary' + (role ? '' : ' salary-compact')}>
     <Icon name="money" />
     <div>{role && <h3>{role}</h3>}<strong>{value}</strong>{note && <small>{note}</small>}</div>
   </article>
