@@ -184,7 +184,17 @@ nav button:focus-visible { outline-color: var(--lime); outline-offset: -3px }
 .salary a { color: white; font-size: 13px }
 .interest-scores div { display: flex; justify-content: space-between; gap: 8px; padding: 5px 0; border-bottom: 1px solid var(--stroke) }
 .interest-scores dd { margin: 0; white-space: nowrap; font-weight: 700 }
-.row-title .relation-reason { font-size: 14px; margin-top: 5px; line-height: 1.4 }
+.row:has(> .relation-reason) {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  row-gap: 4px;
+}
+.row > .relation-reason {
+  grid-column: 1 / -1;
+  font-size: 14px;
+  line-height: 1.4;
+  color: var(--muted);
+}
 .source-list { padding-inline-start: 20px; margin: 0; overflow-wrap: anywhere }
 .source-list li + li { margin-top: 6px }
 .source-list a { color: var(--purple) }
@@ -204,7 +214,7 @@ nav button:focus-visible { outline-color: var(--lime); outline-offset: -3px }
 .disclosure-body { padding: 13px 12px; color: var(--deep); background: #ffffffa8; border-radius: 18px; margin-top: 8px }
 .disclosure-body p { font-size: 15px }
 .subjects .disclosure { margin-top: 0 }
-.subjects summary::before { content: "Дисциплины"; margin-right: auto; font-size: 19px; font-weight: 850 }
+.subjects summary { justify-content: space-between; font-size: 19px; font-weight: 850 }
 .subjects ol { padding-left: 25px; margin: 4px 0 }
 .subjects li + li { margin-top: 4px }
 .salary {
@@ -226,6 +236,8 @@ nav button:focus-visible { outline-color: var(--lime); outline-offset: -3px }
 .highlights { background: white; border-radius: 19px; padding: 14px; font-weight: 750 }
 .profile-heading { margin: 17px 0 8px }
 .profile-heading h2 { margin-bottom: 5px }
+.profile-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 8px }
+.profile-actions .pill { justify-content: center; padding-inline: 8px; text-align: center }
 .switch { display: flex; border-radius: 25px; background: #ebe4f4 }
 .switch button { flex: 1; border-radius: inherit; background: none; padding: 9px }
 .switch button[aria-pressed=true] { background: var(--purple); color: white; font-weight: 600 }
@@ -485,7 +497,6 @@ h3 { font-size: 15px }
 .shift-invite p { min-width: 0; font-size: 13px }
 .shift-invite .btn { flex: none; padding-inline: 10px; white-space: nowrap; font-size: 13px }
 .row .card-link { min-height: 0; padding-block: 4px }
-.row .relation-reason { margin-top: 2px }
 .faculty-badge { text-decoration: none; color: var(--deep) }
 .faculty-badge > svg:last-child { margin-left: auto }
 .university-programs .faculty-groups { margin-top: 12px }
@@ -510,6 +521,15 @@ h3 { font-size: 15px }
 .salary strong { display: inline-block; max-width: 100%; padding: 3px 11px }
 .tile.relation-tile { min-height: 245px; aspect-ratio: auto; gap: 52px; padding: 12px; background: linear-gradient(0deg,#170e25ff 0%,#211832f4 39%,#21183235 85%), var(--image) center / cover }
 .relation-tile p { max-width: none; font-size: 13px; line-height: 1.4 }
+.tile.relation-tile:only-child { grid-column: 1 / -1; gap: 24px }
+.relation-tile .card-link { hyphens: auto }
+.detail-heading-label { display: flex; align-items: center; gap: 10px; margin-bottom: 8px; color: var(--purple); font-weight: 750 }
+.detail-heading .titlebar { margin-bottom: 8px }
+.detail-screen :is(.detail-description, .section > p, .disclosure-body p, .partnership-text p) {
+  text-align: justify;
+  hyphens: auto;
+}
+.detail-screen .disclosure-body p:has(> a:only-child) { text-align: start }
 .novel-context { max-width: min(94%, 290px); padding: 0; }
 .novel-context summary { display: flex; align-items: center; gap: 8px; padding: 9px 11px; cursor: pointer; color: var(--lime); list-style: none }
 .novel-context summary svg { width: 15px; height: 15px }
