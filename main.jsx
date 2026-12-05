@@ -1,6 +1,13 @@
-import { createContext, useContext, useEffect, useRef, useState } from 'react'
+import '@fontsource-variable/unbounded'
+import '@fontsource-variable/golos-text'
+import { createContext, useContext, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { createRoot } from 'react-dom/client'
-import { categories, catalogOrder, examOptions, feedback, items, profiles, questions, shiftDebrief, shifts } from './content.js'
+import { categories, catalogOrder, examOptions, feedback, items, profiles, shiftDebrief, shifts } from './content.js'
+import { analystShifts } from './analyst-shifts.js'
+import { interestQuestions as questions, matchInterests, scoreInterests } from './career.js'
+import { ProjectDocs } from './project-docs.jsx'
+import { novelBackgrounds, sceneContext, sceneEvidence, stories } from './novel.js'
+import { disciplines } from './disciplines.js'
 import { Faculty, useEdits } from './faculty.jsx'
 import { Icon } from './icons.jsx'
 
@@ -8,7 +15,17 @@ const Demo = createContext(null)
 const useDemo = () => useContext(Demo)
 const key = 'smenka-demo-v1'
 const tabs = { home: 'Главная', feed: 'Лента', profile: 'Профиль' }
+const covers = { biu: 'software', beg: 'plant', businessAnalyst: 'software', systemsAnalyst: 'software', projectManager: 'construction', gpnDigital: 'plant' }
+const marks = { gpnDigital: 'gpn-digital.svg', ugntu: 'usptu.jpg', sibur: 'sibur.webp', bashneft: 'bashneft.webp', gazprom: 'gazprom.webp' }
+const shiftCatalog = { ...analystShifts, engineer: { title: 'Смена инженера-технолога НПЗ', scenes: shifts } }
+const programsFor = careers => catalogOrder.filter(id => items[id].kind === 'specialty' &&
+  careers.some(career => items[id].careerReasons?.[career] || items[id].careers?.includes(career)))
 const date = () => new Date().toISOString()
+const interestLabels = ['Совсем неинтересно', 'Неинтересно', 'Скорее неинтересно', 'Нейтрально', 'Скорее интересно', 'Интересно', 'Очень интересно']
+const characters = {
+  businessAnalyst: 'novel-business.png', systemsAnalyst: 'novel-systems.png',
+  projectManager: 'novel-projects.png', engineer: 'engineer.webp',
+}
 
 function load() {
   let saved
@@ -36,7 +53,14 @@ function App() {
   const route = history.at(-1)
   const { page } = route
   const gated = ['login', 'confirm'].includes(page)
+  const immersive = page === 'shift'
+  const activePage = page === 'category' ? 'feed' : history.findLast(entry => Object.hasOwn(tabs, entry.page))?.page || 'feed'
+  const activeTab = Object.keys(tabs).indexOf(activePage)
+  const [tileView, setTileView] = useState(true)
   const main = useRef(null)
+  const touch = useRef(null)
+  const refreshTimer = useRef(null)
+  const [refresh, setRefresh] = useState(false)
 
   function go(page, data = {}, mode) {
     const next = { page, ...data }
@@ -72,10 +96,11 @@ function App() {
     window.scrollTo(0, route.scroll || 0)
     main.current?.querySelector('h1')?.focus({ preventScroll: true })
   }, [page, route.id, route.index, route.kind, route.scroll])
+  useEffect(() => () => clearTimeout(refreshTimer.current), [])
 
-  function start(flow) {
+  function start(flow, profession) {
     setAnswers([])
-    go(flow, { index: 0 })
+    go(flow, { index: 0, profession })
   }
 
   function answer(value) {
@@ -84,30 +109,25 @@ function App() {
     setAnswers(next)
   }
 
-  function advance() {
+  function advance(selected = answers[route.index]) {
     const isQuiz = page === 'quiz'
-    const scenes = isQuiz ? questions : shifts
+    const scenes = isQuiz ? questions : shiftCatalog[route.profession].scenes
     const result = [...answers]
-    if (result[route.index] === undefined) return
+    if (selected === undefined) return
+    result[route.index] = selected
     setAnswers(result)
     if (route.index < scenes.length - 1) {
-      go(page, { index: route.index + 1 })
+      go(page, { index: route.index + 1, profession: route.profession })
       return
     }
 
     const record = { date: date() }
     if (isQuiz) {
-      const totals = [0, 0, 0]
-      questions.forEach((question, index) => {
-        const value = result[index]
-        if (question.choices) totals[question.tags[value]] += 3
-        else totals[question.tag] += value - 1
-      })
-      record.profile = totals.indexOf(Math.max(...totals))
-      const reason = questions.findIndex((question, index) => question.choices && question.tags[result[index]] === record.profile)
-      if (reason >= 0) record.reason = questions[reason].choices[result[reason]]
+      record.interests = scoreInterests(result)
+      record.interestMaximum = 30
     } else {
-      record.score = shifts.filter((scene, index) => scene.best === result[index]).length
+      record.profession = route.profession
+      record.score = scenes.filter((scene, index) => scene.best === result[index]).length
       record.answers = result
     }
     const kind = isQuiz ? 'tests' : 'shifts'
@@ -117,19 +137,50 @@ function App() {
     }])
   }
 
-  const value = { route, setRoute, go, back, saved, update, start, answers, answer, advance, historyKind, setHistoryKind, edits }
+  const value = { route, setRoute, go, back, saved, update, start, answers, answer, advance, historyKind, setHistoryKind, edits, tileView, setTileView }
   if (new URLSearchParams(location.search).has('faculty')) return <Faculty edits={edits} save={setEdits} />
+  if (new URLSearchParams(location.search).has('docs')) return <ProjectDocs />
 
   const View = views[page]
   return <Demo.Provider value={value}>
-    <div className={'phone' + (gated ? ' auth-mode' : '')}>
-      {!gated && <header><button className="logo" onClick={() => go('home')} aria-label="Сменка, на главную"><img src="logo.svg" alt="Сменка" /></button></header>}
+    <div className={'phone' + (gated ? ' auth-mode' : '') + (immersive ? ' immersive' : '')}
+      onTouchStart={event => {
+        touch.current = !gated && !immersive && !window.scrollY && event.touches.length === 1 && !event.target.closest('input')
+          ? { y: event.touches[0].clientY, x: event.touches[0].clientX } : null
+      }}
+      onTouchMove={event => {
+        const start = touch.current
+        if (!start || event.touches.length !== 1) return
+        const point = event.touches[0]
+        setRefresh(!window.scrollY && point.clientY - start.y > 44 && Math.abs(point.clientX - start.x) < 45)
+      }}
+      onTouchCancel={() => {
+        touch.current = null
+        setRefresh(false)
+      }}
+      onTouchEnd={event => {
+        const start = touch.current
+        touch.current = null
+        if (!start || !event.changedTouches.length || window.scrollY) {
+          setRefresh(false)
+          return
+        }
+        const end = event.changedTouches[0]
+        if (end.clientY - start.y > 44 && Math.abs(end.clientX - start.x) < 45) {
+          setRefresh(true)
+          clearTimeout(refreshTimer.current)
+          refreshTimer.current = setTimeout(() => setRefresh(false), 700)
+        } else setRefresh(false)
+      }}>
+      {refresh && <div className="pull-mark" role="status" aria-label="Обновление"><img src="mark.svg" alt="" /></div>}
       <main id="screen" ref={main}>
         <View key={page + '-' + (route.id ?? route.kind ?? route.index ?? '')} />
         {saveError && <p className="small muted" role="status">Браузер заблокировал сохранение. Данные доступны до перезагрузки.</p>}
       </main>
-      {!gated && <nav aria-label="Разделы">
-        {Object.entries(tabs).map(([id, label]) => <button key={id} onClick={() => go(id)} aria-current={page === id ? 'page' : undefined}><Icon name={id} />{label}</button>)}
+      {!gated && !immersive && <nav aria-label="Разделы" className={activeTab >= 0 ? 'has-selection' : ''}
+        style={{ '--tab-x': 11 + (activeTab + 0.5) * 83 / 3 + '%' }}>
+        <div className="tab-background" aria-hidden="true"><i className="nav-fill left" /><svg className="notch" viewBox="0 0 90 60" preserveAspectRatio="none"><path d="M0 0C22 0 20 40 45 40S68 0 90 0V60H0Z" /></svg><i className="nav-fill right" /></div>
+        {Object.entries(tabs).map(([id, label]) => <button key={id} onClick={() => go(id)} aria-label={label} aria-current={activePage === id ? 'page' : undefined}><span><Icon name={id} /></span></button>)}
       </nav>}
     </div>
   </Demo.Provider>
@@ -157,9 +208,10 @@ function Auth() {
   const showKeys = field && matchMedia('(hover: hover) and (pointer: fine)').matches
   if (!confirm) return <div className="auth-shell"><div className="auth-form intro">
       <img className="auth-logo" src="logo.svg" alt="Сменка" />
-    <h1 tabIndex={-1}>Один день из профессии</h1>
+    <h1 tabIndex={-1}>Сменка</h1>
     <p>Попробуй рабочие задачи инженера и посмотри, где этому учат.</p>
     <button className="btn auth-submit" onClick={() => go('home')}>Войти в демо <Icon name="arrow" /></button>
+    <a className="pill entry-link" href="?docs">Документация проекта</a>
     <button className="link-button" onClick={() => go('confirm', {}, 'replace')}>Попробовать вход по коду</button>
     <a className="faculty-link" href="?faculty">Кабинет УВШЭУ</a>
   </div></div>
@@ -212,25 +264,49 @@ function Search({ initial = '' }) {
 
 function QuizCallout() {
   const { start } = useDemo()
-  return <section className="quiz-callout"><div><h2>Какие задачи тебе ближе?</h2><p>Шесть вопросов о том, что тебе интересно делать.</p></div>
+  return <section className="quiz-callout"><div><h2>Какие задачи тебе ближе?</h2><p>Узнай, в каких профессиях пригодится то, что тебе нравится делать.</p></div>
     <button className="pill" onClick={() => start('quiz')}>Пройти тест <Icon name="arrow" /></button></section>
 }
 
 function Home() {
   const { go, edits } = useDemo()
-  const engineer = { ...items.engineer, ...edits.engineer }
-  return <><h1 tabIndex={-1}>Кем ты станешь после вуза?</h1>
+  const carousel = useRef(null)
+  const [active, setActive] = useState(1)
+  const featured = ['businessAnalyst', 'systemsAnalyst', 'projectManager', 'engineer', 'software']
+  function center(index, instant = false) {
+    const track = carousel.current
+    const card = track.children[index]
+    track.scrollTo({ left: card.offsetLeft - (track.clientWidth - card.offsetWidth) / 2,
+      behavior: instant || matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth' })
+  }
+  useLayoutEffect(() => { center(1, true) }, [])
+  function onScroll() {
+    const track = carousel.current
+    const middle = track.scrollLeft + track.clientWidth / 2
+    const distances = [...track.children].map(card => Math.abs(card.offsetLeft + card.offsetWidth / 2 - middle))
+    setActive(distances.indexOf(Math.min(...distances)))
+  }
+  return <div className="home-screen"><h1 className="home-title" tabIndex={-1}>Кем ты станешь после вуза?</h1>
+    <p className="home-lead">Попробуй задачи из рабочего дня и узнай, где этому учат.</p>
     <Search />
-    <article className="featured">
-      <img src="refinery.webp" alt="Нефтеперерабатывающее производство" />
-      <div><h2>{engineer.title}</h2><p>Проверь показания датчиков и разбери результаты из лаборатории. Шесть ситуаций за один рабочий день.</p>
-        <button className="btn" onClick={() => go('detail', { id: 'engineer' })}>Открыть смену <Icon name="arrow" /></button></div>
-    </article>
     <QuizCallout />
-    <Section title="Каталог"><div className="category-grid">{Object.entries(categories).map(([id, category]) =>
-      <button key={id} onClick={() => go('category', { kind: id })}><Icon name={category.icon} />{category.title}<Icon name="arrow" /></button>
-    )}</div></Section>
-  </>
+    <section className="section home-professions">
+      <h2>Пять профессий для старта</h2>
+      <div className="career-carousel" ref={carousel} onScroll={onScroll}>
+        {featured.map((id, index) => {
+          const item = { ...items[id], ...edits[id] }
+          return <article className={'career-slide' + (active === index ? ' current' : '')} key={id}>
+            <img src={(item.image || covers[id]) + '.webp'} alt="" />
+            <h3>{item.title}</h3><p>{item.short}</p>
+            <button className="round" onClick={() => go('detail', { id })} aria-label={'Открыть: ' + item.title}><Icon name="arrow" /></button>
+          </article>
+        })}
+      </div>
+      <div className="carousel-dots" aria-label="Профессии в карусели">{featured.map((id, index) =>
+        <button key={id} onClick={() => center(index)} aria-label={items[id].title} aria-current={index === active || undefined} />
+      )}</div>
+    </section>
+  </div>
 }
 
 function Favorite({ id, category = false }) {
@@ -243,40 +319,47 @@ function Favorite({ id, category = false }) {
     onClick={() => update({ [kind]: selected ? values.filter(value => value !== id) : [...values, id] })}><Icon name="heart" /></button>
 }
 
-function Cards({ ids, tiles = false }) {
+function Cards({ ids, tiles = false, descriptions = {}, showKind = false }) {
   const { go, edits } = useDemo()
   return <div className={tiles ? 'grid' : 'rows'}>{ids.map(id => {
     const item = { ...items[id], ...edits[id] }
-    const card = tiles && item.kind !== 'specialty'
-    const title = <h3><button className="card-link" aria-label={'Открыть: ' + item.title} onClick={() => go('detail', { id })}>{item.title}<Icon name="arrow" /></button></h3>
-    return card ?
-      <article key={id} className="tile" data-kind={item.kind} style={{ '--image': "url('" + item.image + ".webp')" }}>
-        <div className="tile-top"><span className="tile-tag">{categories[item.kind].singular}</span><Favorite id={id} /></div>
-        <div className="tile-bottom">{title}<p>{item.short}</p></div>
+    const meta = item.code ? '' : showKind ? categories[item.kind].singular : ''
+    const cover = item.image || covers[id]
+    const title = <h3><button className="card-link" aria-label={'Открыть: ' + item.title} onClick={() => go('detail', { id })}>{item.title}{tiles && <Icon name="arrow" />}</button></h3>
+    return tiles ?
+      <article key={id} className={'tile' + (descriptions[id] ? ' relation-tile' : '')} data-kind={item.kind} style={{ '--image': "url('" + cover + ".webp')" }}>
+        <div className="tile-top">{meta && <span className="tile-tag">{meta}</span>}<Favorite id={id} /></div>
+        <div className="tile-bottom">{title}{(descriptions[id] || item.kind !== 'specialty') && <p>{descriptions[id] || item.short}</p>}</div>
       </article> :
       <article key={id} className="row">
-        {item.kind === 'company' && <img src={item.image + '.webp'} alt="" />}
-        <div className="row-title">{title}<p>{item.code || categories[item.kind].singular}</p></div><Favorite id={id} />
+        <img className={marks[id] ? 'brand-mark' : ''} src={marks[id] || cover + '.webp'} alt="" />
+        <div className="row-title">{title}
+          {meta && <p>{meta}</p>}
+          {descriptions[id] && <p className="relation-reason">{descriptions[id]}</p>}
+        </div><Favorite id={id} />
       </article>
   })}</div>
 }
 
-function Links({ title, ids, tiles }) {
-  return ids?.length ? <Section title={title}><Cards ids={ids} tiles={tiles} /></Section> : null
+function Links({ title, ids, tiles, descriptions }) {
+  return ids?.length ? <Section title={title}><Cards ids={ids} tiles={tiles} descriptions={descriptions} /></Section> : null
 }
 
 function Catalog() {
-  const { route, setRoute, go, edits } = useDemo()
+  const { route, setRoute, go, edits, tileView, setTileView } = useDemo()
   const [filters, setFilters] = useState(false)
   const area = route.area || ''
   const query = route.query?.trim().toLocaleLowerCase('ru')
   const ids = catalogOrder.filter(id => {
     const item = { ...items[id], ...edits[id] }
     return (!route.kind || item.kind === route.kind) && (!area || item.area === area) &&
-      (!query || [item.title, item.short, item.code, item.area, categories[item.kind].singular].some(value => value?.toLocaleLowerCase('ru').includes(query)))
+      (!query || [item.title, item.short, item.code, item.direction, item.area, categories[item.kind].singular].some(value => value?.toLocaleLowerCase('ru').includes(query)))
   })
   return <>
-    <Title back={Boolean(route.kind)} extra={<button className="round filter" onClick={() => setFilters(!filters)} aria-expanded={filters} aria-label="Фильтры"><Icon name="filter" /></button>}>{categories[route.kind]?.title || 'Лента'}</Title>
+    <Title back={Boolean(route.kind)} extra={<div className="catalog-tools">
+      <button className="round filter" onClick={() => setFilters(!filters)} aria-expanded={filters} aria-label="Фильтры"><Icon name="filter" /></button>
+      <button className="round" onClick={() => setTileView(!tileView)} aria-label={tileView ? 'Показать списком' : 'Показать плиткой'}><Icon name={tileView ? 'list' : 'grid'} /></button>
+    </div>}>{categories[route.kind]?.title || 'Лента'}</Title>
     <div className="chips" aria-label="Категории">
       <button className={'chip' + (!route.kind ? ' selected' : '')} onClick={() => go('feed', { query: route.query, area })}>Все</button>
       {Object.entries(categories).map(([id, category]) => <button key={id} className={'chip' + (route.kind === id ? ' selected' : '')} aria-pressed={route.kind === id}
@@ -284,13 +367,11 @@ function Catalog() {
     </div>
     <Search key={route.query ?? ''} initial={route.query} />
     {filters && <section className="filter-panel"><h2>Фильтры</h2><label>Направление<select value={area} onChange={event => setRoute({ area: event.target.value })}><option value="">Все направления</option>
-      {['Нефтегаз', 'ИТ', 'Инженерия'].map(value => <option key={value}>{value}</option>)}</select></label>
+      {['Нефтегаз', 'ИТ', 'Инженерия', 'Менеджмент', 'Образование'].map(value => <option key={value}>{value}</option>)}</select></label>
       {route.kind && <div className="filter-favorite"><Favorite id={route.kind} category />Избранное</div>}
       <button className="btn" onClick={() => setFilters(false)}>Готово</button></section>}
-    <div className="catalog-status"><p role="status">Найдено: {ids.length}{area && ' · ' + area}</p>
-      {(query || area) && <button className="link-button" onClick={() => setRoute({ query: '', area: '' })}>Сбросить фильтры</button>}
-    </div>
-    {ids.length ? <Cards ids={ids} tiles={route.kind !== 'specialty'} /> : <p className="empty">По этим условиям ничего не найдено.</p>}
+    {(query || area) && <button className="link-button" onClick={() => setRoute({ query: '', area: '' })}>Сбросить фильтры{area ? ' · ' + area : ''}</button>}
+    {ids.length ? <Cards ids={ids} tiles={tileView} showKind={!route.kind} /> : <p className="empty">По этим условиям ничего не найдено.</p>}
   </>
 }
 
@@ -298,29 +379,82 @@ function Disclosure({ label, children }) {
   return <details className="disclosure"><summary><span className="closed-label">{label}</span><span className="open-label">Скрыть</span><Icon name="down" /></summary><div className="disclosure-body">{children}</div></details>
 }
 
+function SalaryCard({ value, note, role }) {
+  return <article className="salary">
+    <Icon name="money" />
+    <div>{role && <h3>{role}</h3>}<strong>{value}</strong>{note && <small>{note}</small>}</div>
+  </article>
+}
+
+function UniversityPrograms({ faculties, overview }) {
+  const [selected, setSelected] = useState('')
+  const faculty = faculties.find(entry => entry.short === selected)
+  return <section className="section university-programs">
+    <h2>Факультеты и программы</h2>
+    <div className="chips" aria-label="Факультеты">
+      <button className={'chip' + (!selected ? ' selected' : '')} aria-pressed={!selected} onClick={() => setSelected('')}>Все</button>
+      {faculties.map(faculty => <button key={faculty.short} className={'chip' + (selected === faculty.short ? ' selected' : '')}
+        aria-pressed={selected === faculty.short} onClick={() => setSelected(faculty.short)}>{faculty.short}</button>)}
+    </div>
+    <Disclosure key={selected} label={faculty ? 'О факультете' : 'Об университете'}>
+      <p>{faculty?.overview || overview}</p>
+      {!faculty && <p><a href="https://rusoil.net/">Официальный сайт УГНТУ</a></p>}
+    </Disclosure>
+    <div className="faculty-groups">{faculty ? <Cards ids={faculty.programs} /> : faculties.map(entry =>
+      <details className="faculty-program" key={entry.short}><summary>{entry.title}<Icon name="down" /></summary>
+        <Cards ids={entry.programs} /></details>
+    )}</div>
+  </section>
+}
+
 function Detail() {
   const { route, start, edits } = useDemo()
   const item = { ...items[route.id], ...edits[route.id] }
-  return <><Back /><div className="detail-title"><h1 tabIndex={-1}>{item.title}</h1></div><p className="muted">{item.short}</p>
-    {route.id === 'engineer' && <section className="shift-invite">
-      <p>Шесть рабочих ситуаций за одну смену.</p>
-      <button className="btn" onClick={() => start('shift')}>Пройти смену <Icon name="arrow" /></button>
+  const programReasons = item.kind === 'profession' ? Object.fromEntries(
+    Object.entries(items).filter(([, program]) => program.careerReasons?.[route.id])
+      .map(([id, program]) => [id, program.careerReasons[route.id]])
+  ) : {}
+  const specialties = [...Object.keys(programReasons), ...(item.specialties || [])]
+  const careers = item.careerReasons ? Object.keys(item.careerReasons) : item.careers || []
+  const employers = item.kind === 'specialty' ? [...new Set([...(item.employers || []), ...careers.flatMap(id => items[id].employers || [])])] : item.employers
+  const salaries = item.kind === 'company'
+    ? Object.entries(item.salaries || {})
+    : item.kind === 'specialty'
+      ? careers.filter(id => items[id].salary).map(id => [id, [items[id].salary]])
+      : []
+  const shift = shiftCatalog[route.id]
+  const website = item.sources?.[0]?.[1]
+  return <><Title back>{item.title}</Title><p className="muted">{item.short}</p>
+    {shift && <section className="shift-invite">
+      <p>{shift.caseName || 'Шесть рабочих ситуаций за одну смену.'}</p>
+      <button className="btn" onClick={() => start('shift', route.id)}>Пройти смену <Icon name="arrow" /></button>
     </section>}
-    {item.kind === 'specialty' && <p className="program-meta">СПО · {item.code} · ЕГЭ не требуется</p>}
-    {item.kind === 'university' && <Links title="Где учиться в УГНТУ" ids={item.specialties} />}
+    {item.kind === 'specialty' && <p className="program-meta">
+      {item.degree ? [item.degree, item.code, item.direction].join(' · ') : 'СПО · ' + item.code + ' · ЕГЭ не требуется'}
+    </p>}
+    {item.faculty && <a className="faculty-badge" href={website}><Icon name="cap" /><div><span>Факультет УГНТУ</span><strong>{item.faculty}</strong></div><Icon name="arrow" /></a>}
+    {item.admissions && <Section title="Вступительные испытания"><p>{item.admissions}</p>
+      <div className="admission-score"><strong>{item.passing}</strong><span>Проходной балл на очный бюджет<br />Общий конкурс, 2026</span></div>
+      <p className="small muted">Сверь перечень на странице программы для своего года поступления.</p></Section>}
+    {item.faculties && <UniversityPrograms faculties={item.faculties} overview={item.overview} />}
     {item.kind === 'company' && <Links title="Профессии в компании" ids={item.careers} tiles />}
-    <Disclosure label="Читать обзор"><h2>{item.title}</h2><p>{item.overview}</p></Disclosure>
-    {item.highlights && <Section title={item.kind === 'university' ? 'Сотрудничество' : 'О компании'}><div className="highlights">{item.highlights.map(text => <p key={text}>{text}</p>)}</div></Section>}
-    {item.subjects && <div className="section subjects"><Disclosure label="Смотреть предметы"><ol>{item.subjects.map(subject => <li key={subject}>{subject}</li>)}</ol></Disclosure></div>}
-    {item.kind !== 'company' && <Links title="Подходящие профессии" ids={item.careers} />}
-    {item.kind !== 'university' && <Links title="Подходящие специальности" ids={item.specialties} />}
-    {item.salary && <Section title="Средняя зарплата по Республике Башкортостан">
-      <div className="salary">
-        <Icon name="money" />
-        <div><strong>{item.salary}</strong><small>Демо-оценка по открытым вакансиям, 2025</small></div>
-      </div>
+    {item.kind === 'company' ? <Section title="О компании"><p>{item.overview}</p>{item.highlights?.map(text => <p key={text}>{text}</p>)}</Section> :
+      !item.faculties && <Disclosure label="Читать обзор"><p>{item.overview}</p></Disclosure>}
+    {item.subjects && <div className="section subjects"><Disclosure label="Смотреть предметы"><ol>{(disciplines[route.id] || item.subjects.map(subject => [subject])).map(([subject, purpose]) => <li key={subject}><strong>{subject}</strong>{purpose && <p>{purpose}</p>}</li>)}</ol></Disclosure></div>}
+    {item.kind !== 'company' && <Links title="Связанные профессии"
+      ids={careers} descriptions={item.careerReasons} />}
+    {item.kind !== 'university' && <Links title="Где учиться по этому направлению" ids={specialties} descriptions={programReasons} tiles />}
+    {item.salary && item.kind === 'profession' && <Section title="Зарплата по рынку">
+      <SalaryCard value={item.salary} />
     </Section>}
-    <Links title="Где работать?" ids={item.employers} /><Links title="Где учиться?" ids={item.universities} />
+    {salaries.length > 0 && <Section title={item.kind === 'company' ? 'Зарплаты в компании' : 'Зарплаты по связанным профессиям'}><div className="salary-list">
+      {salaries.map(([id, [value]]) => <SalaryCard key={id} role={items[id].title} value={value} />)}
+    </div></Section>}
+    <Links title="Где работать?" ids={employers} /><Links title={item.kind === 'company' ? 'Вуз-партнёр' : 'Где учиться?'} ids={item.universities} />
+    {item.partners && <Section title="Сотрудничество">
+      <div className="partnership-text">{item.highlights?.map(text => <p key={text}>{text}</p>)}</div><Cards ids={item.partners} />
+    </Section>}
+    {website && item.kind === 'company' && <Section title="Полезные ссылки"><a className="pill entry-link" href={website}>{item.sources[0][0]} <Icon name="arrow" /></a></Section>}
   </>
 }
 
@@ -341,7 +475,7 @@ function Profile() {
       </div>
       <div className="history">{records.length ? records.map((record, index) =>
         <button key={record.id ?? index} className="history-row" onClick={() => go(tests ? 'test-result' : 'shift-result', { index })}>
-          <Icon name={tests ? 'feed' : 'case'} /><span><strong>{tests ? 'Тест на профориентацию' : 'Смена инженера-технолога НПЗ'}</strong>
+          <Icon name={tests ? 'feed' : 'case'} /><span><strong>{tests ? 'Тест на профориентацию' : shiftCatalog[record.profession || 'engineer'].title}</strong>
             <small>{record.date ? new Date(record.date).toLocaleDateString('ru-RU', { dateStyle: 'long' }) : 'Результат из предыдущей версии'}</small></span><Icon name="arrow" />
         </button>) : <p className="empty">{tests ? 'Здесь появятся пройденные тесты.' : 'Здесь появятся пройденные смены.'}</p>}</div>
       {tests && <button className="pill full" onClick={() => start('quiz')}>{records.length ? 'Пройти тест ещё раз' : 'Пройти тест'}</button>}
@@ -401,11 +535,22 @@ function Quiz() {
   return <><Title back>Профориентация</Title>
     <p className="progress-label">Вопрос {index + 1} из {questions.length}</p>
     <section className="card"><h2 id="question">{question.title}</h2>
-      {question.choices ? <div className="options">{question.choices.map((choice, index) => <label key={choice} className="choice">
-        <input type="radio" name="answer" checked={value === index} onChange={() => answer(index)} /><span>{choice}</span></label>)}</div> :
-        <div className="options" role="group" aria-labelledby="question">{['Совсем не интересно', 'Скорее не интересно', 'Нейтрально', 'Скорее интересно', 'Очень интересно'].map((label, index) =>
-          <label key={label} className="choice"><input type="radio" name="interest" checked={value === index + 1} onChange={() => answer(index + 1)} />{label}</label>)}</div>}
-      <button className="btn full" onClick={advance} disabled={value === undefined}>
+      <p className="muted small">Насколько тебе было бы интересно этим заниматься?</p>
+      <fieldset className="interest-picker">
+        <legend className="visually-hidden">Степень интереса</legend>
+        <div className="interest-points">
+          {[...interestLabels].reverse().map((label, index) => {
+            const score = interestLabels.length - index
+            return <label key={label} style={{ '--point': Math.abs(index - 3) }}>
+              <input type="radio" name="interest" aria-label={label} checked={value === score} onChange={() => answer(score)} />
+              <span aria-hidden="true" />
+            </label>
+          })}
+        </div>
+        <div className="interest-ends" aria-hidden="true"><span>Очень интересно</span><span>Совсем неинтересно</span></div>
+        <p className="interest-value" aria-live="polite">{value === undefined ? 'Выбери один вариант' : interestLabels[value - 1]}</p>
+      </fieldset>
+      <button className="btn full purple" disabled={value === undefined} onClick={() => advance()}>
         {index === questions.length - 1 ? 'Посмотреть результат' : 'Далее'} →
       </button>
     </section>
@@ -416,42 +561,64 @@ function TestResult() {
   const { saved, route, go } = useDemo()
   const record = saved.tests[route.index]
   const result = profiles[record?.profile] || profiles[0]
-  const shift = result.careers.includes('engineer')
-  return <><Title back>Результат теста</Title><section className="card"><h2>{result.title}</h2><p>{result.detail}</p>
+  const interests = record?.interests ? matchInterests(record.interests) : null
+  const careers = interests?.careers || result.careers
+  const programs = [...new Set([...programsFor(careers), ...(interests ? [] : result.specialties)])]
+  return <><Title back>Результат теста</Title><section className="card">
+    {interests ? <><h2>{interests.tied ? 'Тебе интересны разные задачи' : interests.ranked[0].headline}</h2>
+      <p>{interests.tied ? 'Ты оценил разные виды задач примерно одинаково. Начни с профессии, рабочий день которой тебе любопытнее всего.' : interests.ranked[0].interpretation}</p></> : <><h2>{result.title}</h2><p>{result.detail}</p></>}
     {record?.reason && <p>Один из ответов, повлиявших на подбор: «{record.reason}».</p>}
-    <button className="btn full" onClick={() => go('detail', { id: shift ? 'engineer' : result.careers[0] })}>
-      {shift ? 'Посмотреть профессию со сменой' : 'Открыть первую рекомендацию'} <Icon name="arrow" />
-    </button>
     </section>
-    <Links title="Подходящие профессии" ids={result.careers} tiles /><Links title="Подходящие специальности" ids={result.specialties} /></>
+    {interests && <Disclosure label="Развернуть итоги теста">
+      <dl className="interest-scores">{interests.ranked.map(({ title, score }) => <div key={title}><dt>{title}</dt><dd>{score} из {record.interestMaximum || 20}</dd></div>)}</dl>
+    </Disclosure>}
+    <Section title="Подходящие профессии"><div className="rows recommended-shifts">
+      {careers.map((id, index) => <article className="row" key={id}>
+        <img src={(items[id].image || covers[id]) + '.webp'} alt="" />
+        <div className="row-title"><h3>{items[id].title}</h3>
+          {index === 0 && !interests?.tied && <span className="matching-tag">Лучшее совпадение</span>}</div>
+        <button className="round" onClick={() => go('detail', { id })} aria-label={'Открыть: ' + items[id].title}><Icon name="arrow" /></button>
+      </article>)}
+    </div></Section>
+    <Links title={programs.length ? 'Подходящие специальности' : 'Другие программы для знакомства'} ids={programs.length ? programs : ['biu', 'beg']} /></>
 }
 
 function Shift() {
-  const { route: { index }, answers, answer, advance } = useDemo()
-  const frame = useRef(null)
-  const debrief = useRef(null)
+  const { route: { index, profession }, answers, answer, advance } = useDemo()
+  const shift = shiftCatalog[profession]
+  const shifts = shift.scenes
+  const dialogue = useRef(null)
   const scene = shifts[index]
+  const [speaker, place, opening, outcomes] = stories[profession][index]
   const last = index === shifts.length - 1
-  const [review, setReview] = useState(false)
-  useEffect(() => { frame.current?.focus({ preventScroll: true }) }, [])
-  useEffect(() => { if (review) debrief.current?.focus() }, [review])
-  return <><Title back>Смена инженера-технолога НПЗ</Title>
-    <section className="scene"><div className="scene-frame">
-      <div className="scene-top" ref={frame} tabIndex={-1} aria-label={'Ситуация ' + (index + 1) + ' из ' + shifts.length}>
-        <strong>{scene.time}</strong><span>{index + 1}/{shifts.length}</span></div>
-      <div className="situation"><div className="bubble"><h2>{scene.title}</h2><p>{scene.story}</p></div><img src="engineer.webp" alt="" /></div>
-      <div className="shift-options">{scene.choices.map((choice, value) =>
-        <button key={choice} disabled={review} aria-pressed={answers[index] === value} onClick={() => {
-          answer(value)
-          setReview(true)
-        }}>{choice}</button>)}</div>
-      {review && <div className="scene-debrief" tabIndex={-1} ref={debrief}>
-        <h3>{answers[index] === scene.best ? 'Так поступил бы инженер' : 'Как поступил бы инженер'}</h3>
-        <p>{answers[index] !== scene.best && <><strong>{scene.choices[scene.best]}.</strong> </>}{shiftDebrief[index]}</p>
-        <button className="btn full" onClick={advance}>{last ? 'Завершить смену' : 'Следующая ситуация'} <Icon name="arrow" /></button>
-      </div>}
-    </div></section>
-  </>
+  const [stage, setStage] = useState('arrival')
+  useEffect(() => { dialogue.current?.focus({ preventScroll: stage === 'arrival' }) }, [stage])
+  const [contextTitle, contextText] = sceneContext[profession][index]
+  const cast = Object.values(characters).filter(image => image !== 'engineer.webp' && image !== characters[profession])
+  const character = index === 0 ? characters[profession] : cast[(index - 1) % cast.length]
+  return <section aria-label={shift.title} className="scene novel-scene" style={{ '--novel-image': 'url(' + novelBackgrounds[profession][index] + '.webp)' }}>
+    <div className="scene-frame">
+      <div className="novel-location"><span>{scene.time} · {place}</span><span>{index + 1}/{shifts.length}</span></div>
+      <img className={'novel-character' + (character === 'engineer.webp' ? ' original-character' : '')} src={character} alt="" />
+      <details className="novel-context">
+        <summary><Icon name="search" />{contextTitle}</summary>
+        <p>{contextText}</p>
+        <ul>{sceneEvidence[profession][index].map(line => <li key={line}>{line}</li>)}</ul>
+        {index > 0 && <p className="previous-outcome">{stories[profession][index - 1][3][answers[index - 1]]}</p>}
+      </details>
+      <div className="novel-panel">
+        <div className="novel-dialogue" tabIndex={-1} ref={dialogue}>
+          <strong>{stage === 'dialogue' ? speaker : stage === 'response' ? 'Что произошло' : scene.title}</strong>
+          <p>{stage === 'arrival' ? opening : stage === 'dialogue' ? scene.story : outcomes[answers[index]]}</p>
+        </div>
+        {stage === 'arrival' && <button className="btn full" onClick={() => setStage('dialogue')}>Продолжить <Icon name="arrow" /></button>}
+        {stage === 'dialogue' && <div className="shift-options">{scene.choices.map((choice, value) =>
+          <button key={choice} onClick={() => { answer(value); setStage('response') }}><span aria-hidden="true">{value + 1}</span>{choice}</button>
+        )}</div>}
+        {stage === 'response' && <button className="btn full" onClick={() => advance()}>{last ? 'Завершить смену' : 'Следующая сцена'} <Icon name="arrow" /></button>}
+      </div>
+    </div>
+  </section>
 }
 
 function ShiftResult() {
@@ -459,14 +626,15 @@ function ShiftResult() {
   const [status, setStatus] = useState('')
   const [copy, setCopy] = useState('')
   const record = saved.shifts[route.index]
+  const profession = record.profession || 'engineer'
+  const shift = shiftCatalog[profession]
+  const shifts = shift.scenes
   const score = Number.isInteger(record.score) ? record.score : null
   const responses = record.feedback?.map((values, index) => values.map(value => feedback[index].items[value]).filter(Boolean).join(', '))
   const labels = ['Понравилось', 'Не понравилось']
-  const decisions = record.answers?.map((value, index) => ({ index, needsReview: value !== shifts[index].best }))
-    .sort((a, b) => Number(b.needsReview) - Number(a.needsReview)).slice(0, 2)
 
   async function share() {
-    const text = ['Я прошёл смену инженера-технолога НПЗ в «Сменке»!',
+    const text = ['Мой результат в «Сменке». ' + shift.title + '.',
       score === null ? '' : 'Мои решения совпали в ' + score + ' из ' + shifts.length + ' ситуаций.',
       ...(responses || []).map((value, index) => value ? labels[index] + ': ' + value + '.' : '')].filter(Boolean).join('\n')
     try {
@@ -483,16 +651,20 @@ function ShiftResult() {
     }
   }
 
-  return <><Title back>Ты прошёл смену инженера-технолога НПЗ</Title>
-    {score !== null && <div className="score"><strong>{score} из {shifts.length}</strong><p>Твои решения совпали с решениями инженера-технолога НПЗ в этом сценарии.</p></div>}
-    <Links title="Где учиться дальше" ids={items.engineer.specialties} />
-    {decisions && <Section title="Два решения из смены"><div className="card">
-      {decisions.map(({ index, needsReview }) => <article className="decision" key={index}><h3>{shifts[index].title}</h3>
-        <p>Твой ответ: {shifts[index].choices[record.answers[index]]}.</p>
-        {needsReview && <p>Ответ инженера: {shifts[index].choices[shifts[index].best]}.</p>}
-        <p>{shiftDebrief[index]}</p>
+  return <><Title back>Смена пройдена</Title>
+    <p className="result-role">{items[profession].title}</p>
+    {score !== null && <details className="score-review">
+      <summary className="score"><strong>{score} из {shifts.length}</strong><span>Разбор ответов</span><Icon name="down" /></summary>
+      {shifts.map((scene, index) => record.answers && <article className={'decision ' + (record.answers[index] === scene.best ? 'correct' : 'incorrect')} key={scene.title}><h3>{scene.title}</h3>
+        <p className="decision-status"><strong>{record.answers[index] === scene.best ? 'Верное решение' : 'Стоило поступить иначе'}</strong></p>
+        <p>Твой ответ: {scene.choices[record.answers[index]]}.</p>
+        <p>Рекомендуемое действие: {scene.choices[scene.best]}.</p>
+        <p>{scene.explanation || shiftDebrief[index]}</p>
       </article>)}
-    </div></Section>}
+    </details>}
+    <Links title="Где учиться дальше" ids={programsFor([profession])} tiles descriptions={Object.fromEntries(
+      programsFor([profession]).map(id => [id, items[id].careerReasons?.[profession] || items[id].short])
+    )} />
     {responses ? <Section title="Твоя обратная связь"><div className="card summary">
       {responses.some(Boolean) ? responses.map((value, index) => value && <div key={labels[index]}><h3>{labels[index]}</h3><p>{value}</p></div>) : <p>Ответы не выбраны.</p>}
     </div></Section> : <details className="disclosure"><summary>Оставить отзыв о смене</summary><form className="card" onSubmit={event => {
