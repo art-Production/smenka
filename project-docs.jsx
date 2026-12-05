@@ -57,7 +57,7 @@ export function ProjectDocs() {
     <main>
       <h1>{file?.title || 'Документация проекта'}</h1>
       {!files && <p role="status">Загружаем список…</p>}
-      {files && !files.length && <p>Материалы доступны в локальной версии проекта.</p>}
+      {files && !files.length && <p>Не удалось загрузить список материалов. Обнови страницу.</p>}
       {files?.length > 0 && !id && <ul className="docs-list">{files.map(entry =>
         <li key={entry.id}><a href={'?docs&file=' + entry.id}>{entry.title}<span>{entry.type.toUpperCase()}</span></a></li>)}</ul>}
       {files?.length > 0 && id && !file && <p>Материал не найден.</p>}

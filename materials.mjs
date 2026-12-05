@@ -1,4 +1,4 @@
-import { copyFile, mkdir, readdir, writeFile } from 'node:fs/promises'
+import { copyFile, mkdir, readFile, readdir, writeFile } from 'node:fs/promises'
 import { createHash } from 'node:crypto'
 import { extname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -14,7 +14,7 @@ const hidden = new Set(['правки', 'заметки', 'открытые во
 export async function buildMaterials(output, local) {
   const destination = join(output, 'materials')
   await mkdir(destination, { recursive: true })
-  const library = []
+  let library = []
   if (local) {
     const directory = new URL('../документация/', import.meta.url)
     const entries = await readdir(directory, { withFileTypes: true }).catch(error => {
@@ -58,6 +58,12 @@ export async function buildMaterials(output, local) {
       }
       library.push({ id, type, url, title: file.title, names: variants.map(variant => variant.name) })
     }
+  } else {
+    const snapshot = new URL('./public-materials/', import.meta.url)
+    library = JSON.parse(await readFile(new URL('index.json', snapshot), 'utf8'))
+    await Promise.all(library.map(file =>
+      copyFile(new URL(file.url.slice('materials/'.length), snapshot), join(output, file.url))
+    ))
   }
   library.sort((a, b) => a.title.localeCompare(b.title, 'ru'))
   await writeFile(join(destination, 'index.json'), JSON.stringify(library))
