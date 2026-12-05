@@ -295,8 +295,8 @@ function Home() {
       <div className="career-carousel" ref={carousel} onScroll={onScroll}>
         {featured.map((id, index) => {
           const item = { ...items[id], ...edits[id] }
-          return <article className={'career-slide' + (active === index ? ' current' : '')} key={id}>
-            <img src={(item.image || covers[id]) + '.webp'} alt="" />
+          return <article className={'career-slide' + (active === index ? ' current' : '')} key={id}
+            style={{ '--image': "url('" + (item.image || covers[id]) + ".webp')" }}>
             <h3>{item.title}</h3><p>{item.short}</p>
             <button className="round" onClick={() => go('detail', { id })} aria-label={'Открыть: ' + item.title}><Icon name="arrow" /></button>
           </article>
@@ -323,13 +323,13 @@ function Cards({ ids, tiles = false, descriptions = {}, showKind = false }) {
   const { go, edits } = useDemo()
   return <div className={tiles ? 'grid' : 'rows'}>{ids.map(id => {
     const item = { ...items[id], ...edits[id] }
-    const meta = item.code ? '' : showKind ? categories[item.kind].singular : ''
+    const meta = item.kind === 'specialty' || showKind ? categories[item.kind].singular : ''
     const cover = item.image || covers[id]
-    const title = <h3><button className="card-link" aria-label={'Открыть: ' + item.title} onClick={() => go('detail', { id })}>{item.title}{tiles && <Icon name="arrow" />}</button></h3>
+    const title = <h3><button className="card-link" aria-label={'Открыть: ' + item.title} onClick={() => go('detail', { id })}>{item.title}</button></h3>
     return tiles ?
       <article key={id} className={'tile' + (descriptions[id] ? ' relation-tile' : '')} data-kind={item.kind} style={{ '--image': "url('" + cover + ".webp')" }}>
         <div className="tile-top">{meta && <span className="tile-tag">{meta}</span>}<Favorite id={id} /></div>
-        <div className="tile-bottom">{title}{(descriptions[id] || item.kind !== 'specialty') && <p>{descriptions[id] || item.short}</p>}</div>
+        <div className="tile-bottom">{title}<p>{descriptions[id] || item.short}</p></div>
       </article> :
       <article key={id} className="row">
         <img className={marks[id] ? 'brand-mark' : ''} src={marks[id] || cover + '.webp'} alt="" />

@@ -519,6 +519,33 @@ h3 { font-size: 15px }
 .previous-outcome { border-top: 1px solid #ffffff55; padding-top: 7px }
 .novel-panel .shift-options button { display: grid; grid-template-columns: 24px minmax(0, 1fr); align-items: center; gap: 8px; text-align: left }
 .novel-panel .shift-options button span { display: grid; place-items: center; height: 24px; border-radius: 50%; background: var(--light-lime); font-weight: 700 }
+
+.row img.brand-mark { width: 39px; height: 39px }
+.tile .card-link { display: block; min-height: 0; overflow-wrap: anywhere }
+.tile { row-gap: 12px }
+.tile[data-kind="specialty"] { min-height: 174px }
+.titlebar:has(.catalog-tools) h1 { font-size: clamp(14px, 4.5vw, 29px); overflow-wrap: normal }
+.titlebar:has(.catalog-tools) { gap: 6px }
+.catalog-tools { flex: none; gap: 4px }
+.catalog-tools .round { width: clamp(31px, 10vw, 43px); height: clamp(31px, 10vw, 43px); min-height: 0 }
+.pull-mark { position: relative; top: auto; left: auto; transform: none; align-self: center; margin: 5px 0 1px; animation: pull-rise .2s ease-out both }
+@keyframes pull-rise { from { transform: translateY(0); opacity: .35 } to { transform: translateY(-4px); opacity: 1 } }
+.career-slide {
+  min-height: 245px; padding: 12px; color: white; justify-content: flex-end;
+  background: linear-gradient(0deg,#170e25ff 0%,#211832ed 36%,#21183230 80%), var(--image) center / cover;
+}
+.career-slide h3, .career-slide p { color: white }
+.career-slide .round { margin-top: 3px }
+@media (max-width: 380px) {
+  .tile h3 { font-size: 13px; letter-spacing: -.025em }
+  .tile p { max-width: none }
+}
+@media (max-width: 300px) {
+  .titlebar:has(.catalog-tools) { flex-wrap: wrap }
+  .titlebar:has(.catalog-tools) h1 { flex-basis: calc(100% - 49px) }
+  .titlebar .catalog-tools { margin-left: auto }
+}
+@media (prefers-reduced-motion: reduce) { .pull-mark { animation: none } }
 @media (max-width: 620px) {
   .passport-text table, .passport-text tbody, .passport-text tr, .passport-text td { display: block; width: 100% }
   .passport-text thead { display: none }
