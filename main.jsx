@@ -208,8 +208,8 @@ function Auth() {
   const showKeys = field && matchMedia('(hover: hover) and (pointer: fine)').matches
   if (!confirm) return <div className="auth-shell"><div className="auth-form intro">
       <img className="auth-logo" src="logo.svg" alt="Сменка" />
-    <h1 tabIndex={-1}>Сменка</h1>
-    <p>Попробуй рабочие задачи инженера и посмотри, где этому учат.</p>
+    <h1 className="visually-hidden" tabIndex={-1}>Сменка</h1>
+    <p>Попробуй себя в деле и узнай, где этому учат.</p>
     <button className="btn auth-submit" onClick={() => go('home')}>Войти в демо <Icon name="arrow" /></button>
     <a className="pill entry-link" href="?docs">Документация проекта</a>
     <button className="link-button" onClick={() => go('confirm', {}, 'replace')}>Попробовать вход по коду</button>
