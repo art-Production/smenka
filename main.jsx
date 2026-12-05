@@ -323,11 +323,11 @@ function Cards({ ids, tiles = false, descriptions = {}, showKind = false }) {
   const { go, edits } = useDemo()
   return <div className={tiles ? 'grid' : 'rows'}>{ids.map(id => {
     const item = { ...items[id], ...edits[id] }
-    const meta = item.kind === 'specialty' || showKind ? categories[item.kind].singular : ''
+    const meta = showKind ? categories[item.kind].singular : ''
     const cover = item.image || covers[id]
     const title = <h3><button className="card-link" aria-label={'Открыть: ' + item.title} onClick={() => go('detail', { id })}>{item.title}</button></h3>
     return tiles ?
-      <article key={id} className={'tile' + (descriptions[id] ? ' relation-tile' : '')} data-kind={item.kind} style={{ '--image': "url('" + cover + ".webp')" }}>
+      <article key={id} className="tile" style={{ '--image': "url('" + cover + ".webp')" }}>
         <div className="tile-top">{meta && <span className="tile-tag">{meta}</span>}<Favorite id={id} /></div>
         <div className="tile-bottom">{title}<p>{descriptions[id] || item.short}</p></div>
       </article> :
@@ -428,11 +428,10 @@ function Detail() {
   const shift = shiftCatalog[route.id]
   const website = item.sources?.[0]?.[1]
   return <div className="detail-screen">
-    {item.kind === 'profession' ? <Title back>{item.title}</Title> :
-      <div className="detail-heading">
-        <div className="detail-heading-label"><Back /><span>{categories[item.kind].singular}</span></div>
-        <Title>{item.title}</Title>
-      </div>}
+    <div className="detail-heading">
+      <div className="detail-heading-label"><Back /><span>{categories[item.kind].singular}</span></div>
+      <Title>{item.title}</Title>
+    </div>
     <p className="muted detail-description">{item.short}</p>
     {shift && <section className="shift-invite">
       <p>{shift.caseName || 'Шесть рабочих ситуаций за одну смену.'}</p>
@@ -452,7 +451,7 @@ function Detail() {
     {item.subjects && <div className="section subjects"><Disclosure label="Дисциплины" persistentLabel><ol>{(disciplines[route.id] || item.subjects.map(subject => [subject])).map(([subject, purpose]) => <li key={subject}><strong>{subject}</strong>{purpose && <p>{purpose}</p>}</li>)}</ol></Disclosure></div>}
     {item.kind !== 'company' && <Links title="Связанные профессии"
       ids={careers} descriptions={item.careerReasons} />}
-    {item.kind !== 'university' && <Links title="Где учиться по этому направлению" ids={specialties} descriptions={programReasons} tiles />}
+    {item.kind !== 'university' && <Links title="Где учиться по этому направлению" ids={specialties} descriptions={programReasons} />}
     {item.salary && item.kind === 'profession' && <Section title="Зарплата по рынку">
       <SalaryCard value={item.salary} />
     </Section>}
@@ -673,7 +672,7 @@ function ShiftResult() {
         <p>{scene.explanation || shiftDebrief[index]}</p>
       </article>)}
     </details>}
-    <Links title="Где учиться дальше" ids={programsFor([profession])} tiles descriptions={Object.fromEntries(
+    <Links title="Где учиться дальше" ids={programsFor([profession])} descriptions={Object.fromEntries(
       programsFor([profession]).map(id => [id, items[id].careerReasons?.[profession] || items[id].short])
     )} />
     {responses ? <Section title="Твоя обратная связь"><div className="card summary">
