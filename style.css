@@ -341,12 +341,12 @@ h1[tabindex="-1"]:focus { outline: none }
 .home-screen { container-type: inline-size }
 .home-title {
   font-family: "Golos Text Variable", system-ui, sans-serif;
-  font-size: clamp(28px, 7.3cqi, 40px);
+  font-size: min(7cqi, 40px);
   font-weight: 850;
   line-height: 1.06;
   letter-spacing: -.038em;
   text-align: left;
-  text-wrap: balance;
+  white-space: nowrap;
 }
 .entry-link { text-decoration: none }
 .carousel-heading, .carousel-heading > div, .catalog-tools { display: flex; align-items: center; gap: 7px }
