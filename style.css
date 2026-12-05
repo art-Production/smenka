@@ -345,7 +345,7 @@ h1[tabindex="-1"]:focus { outline: none }
   font-weight: 850;
   line-height: 1.06;
   letter-spacing: -.038em;
-  text-align: center;
+  text-align: left;
   text-wrap: balance;
 }
 .entry-link { text-decoration: none }
