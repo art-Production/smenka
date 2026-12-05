@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import { items } from './content.js'
 
 const storageKey = 'smenka-faculty-demo-v1'
-const editable = ['engineer', 'refining']
+const editable = ['biu', 'beg', 'ugntu', 'businessAnalyst', 'systemsAnalyst', 'gpnDigital', 'engineer', 'refining']
 const stats = { started: 24, completed: 18 }
 
 export function useEdits() {
