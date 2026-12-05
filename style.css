@@ -10,6 +10,19 @@
   --shadow: 0 3px 12px #2b16520d;
   color-scheme: light;
 }
+
+.faculty { max-width: 980px; min-height: 100dvh; margin: auto; background: var(--bg) }
+.faculty-header { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; padding: 20px 24px }
+.faculty-header img { width: 120px }
+.faculty main { padding: clamp(16px, 4vw, 36px) }
+.faculty .switch { max-width: 360px }
+.faculty .card { overflow-x: auto }
+.faculty-table { width: 100%; margin-top: 16px; border-collapse: collapse; text-align: left }
+.faculty-table th, .faculty-table td { padding: 12px; border-bottom: 1px solid var(--stroke) }
+.faculty-picker { display: grid; gap: 6px; margin-block: 12px }
+.faculty-picker select, .faculty textarea { border: 1px solid var(--stroke); border-radius: 12px; padding: 10px 12px; background: white; color: var(--ink) }
+.faculty textarea { resize: vertical }
+.faculty-link { color: var(--purple); text-align: center }
 * { box-sizing: border-box }
 [hidden] { display: none !important }
 body { margin: 0; background: #e6dcef; color: var(--ink); font: 16px/1.42 "Golos Text", system-ui, sans-serif }
@@ -136,6 +149,8 @@ nav button:focus-visible { outline-color: var(--lime); outline-offset: -3px }
   transition: transform .25s ease;
 }
 .carousel-card.is-current { transform: scale(1.07) }
+.carousel-card:first-child { margin-inline-start: 28.5% }
+.carousel-card:last-child { margin-inline-end: 28.5% }
 .carousel-card > svg { color: var(--purple); width: 31px; height: 31px; margin-bottom: 8px }
 .carousel-card h2 { font-size: 17px; margin-bottom: 6px }
 .carousel-card p { color: var(--deep); font-size: 14px; margin-bottom: 8px }
@@ -300,7 +315,6 @@ legend { font-size: 17px; font-weight: 850; color: var(--deep) }
 .auth-form .small { text-align: center }
 .link-button { background: none; color: var(--purple); font-size: 14px; padding: 3px 6px; text-decoration: underline }
 .typing .auth-logo { margin-bottom: 12px }
-.typing .auth-shell { min-height: min(100dvh, var(--visible-height, 100dvh)) }
 .typing .auth-form { padding-top: 15px; padding-bottom: 15px }
 .mock-keys { display: grid; gap: 5px; padding: 8px 5px max(9px, env(safe-area-inset-bottom)); background: #d7d4df; border-radius: 17px 17px 0 0 }
 .key-row { display: flex; justify-content: center; gap: 4px }

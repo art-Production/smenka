@@ -50,3 +50,5 @@ const profiles = [
   { title: 'Проектирование и дизайн', detail: 'Тебе может быть интересно придумывать решения, собирать макеты и улучшать проекты.', careers: ['construction', 'software'], specialties: [] },
   { title: 'Командная работа', detail: 'Тебе может быть интересно координировать работу, обсуждать решения и объяснять задачи.', careers: ['engineer', 'construction'], specialties: ['refining'] }
 ]
+
+export { questions, shifts, feedback, categories, items, catalogOrder, examOptions, profiles }
