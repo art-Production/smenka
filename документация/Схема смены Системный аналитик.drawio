@@ -1,0 +1,77 @@
+<mxfile host="Electron">
+  <diagram id="scene" name="Смена системного аналитика">
+    <mxGraphModel dx="1452" dy="901" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1080" pageHeight="820" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="a" parent="1" style="rounded=1;whiteSpace=wrap;fillColor=#F4EEFA;strokeColor=#4C2B86;fontSize=16;fontFamily=Verdana;" value="Запрос:&#xa;&quot;Сделать отчёт удобнее&quot;" vertex="1">
+          <mxGeometry height="65" width="250" x="390" y="35" as="geometry" />
+        </mxCell>
+        <mxCell id="b" parent="1" style="rounded=1;whiteSpace=wrap;fillColor=#F4EEFA;strokeColor=#4C2B86;fontSize=16;fontFamily=Verdana;" value="Передать задачу сразу" vertex="1">
+          <mxGeometry height="65" width="250" x="70" y="190" as="geometry" />
+        </mxCell>
+        <mxCell id="c" parent="1" style="rounded=1;whiteSpace=wrap;fillColor=#F4EEFA;strokeColor=#4C2B86;fontSize=16;fontFamily=Verdana;" value="Уточнить цель отчёта" vertex="1">
+          <mxGeometry height="65" width="250" x="390" y="189" as="geometry" />
+        </mxCell>
+        <mxCell id="d" parent="1" style="rounded=1;whiteSpace=wrap;fillColor=#F4EEFA;strokeColor=#4C2B86;fontSize=16;fontFamily=Verdana;" value="Запросить пример отчёта" vertex="1">
+          <mxGeometry height="65" width="250" x="710" y="190" as="geometry" />
+        </mxCell>
+        <mxCell id="e" parent="1" style="rounded=1;whiteSpace=wrap;fillColor=#F4EEFA;strokeColor=#4C2B86;fontSize=16;fontFamily=Verdana;" value="Переработка не помогла" vertex="1">
+          <mxGeometry height="65" width="250" x="70" y="345" as="geometry" />
+        </mxCell>
+        <mxCell id="f" parent="1" style="rounded=1;whiteSpace=wrap;fillColor=#F4EEFA;strokeColor=#4C2B86;fontSize=16;fontFamily=Verdana;" value="Руководитель ищет заявки без ответа" vertex="1">
+          <mxGeometry height="65" width="250" x="390" y="343" as="geometry" />
+        </mxCell>
+        <mxCell id="g" parent="1" style="rounded=1;whiteSpace=wrap;fillColor=#F4EEFA;strokeColor=#4C2B86;fontSize=16;fontFamily=Verdana;" value="Неясно, что считать ответом" vertex="1">
+          <mxGeometry height="65" width="250" x="710" y="345" as="geometry" />
+        </mxCell>
+        <mxCell id="h" parent="1" style="rounded=1;whiteSpace=wrap;fillColor=#F4EEFA;strokeColor=#4C2B86;fontSize=16;fontFamily=Verdana;" value="Описать и проверить требования" vertex="1">
+          <mxGeometry height="65" width="250" x="390" y="496" as="geometry" />
+        </mxCell>
+        <mxCell id="i" parent="1" style="rounded=1;whiteSpace=wrap;fillColor=#F4EEFA;strokeColor=#4C2B86;fontSize=16;fontFamily=Verdana;" value="Обратная связь и связь с дисциплиной" vertex="1">
+          <mxGeometry height="65" width="250" x="390" y="650" as="geometry" />
+        </mxCell>
+        <mxCell id="e0" edge="1" parent="1" source="a" style="edgeStyle=orthogonalEdgeStyle;rounded=1;endArrow=block;strokeColor=#4C2B86;fontFamily=Verdana;" target="b">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e1" edge="1" parent="1" source="a" style="edgeStyle=orthogonalEdgeStyle;rounded=1;endArrow=block;strokeColor=#4C2B86;fontFamily=Verdana;" target="c">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e2" edge="1" parent="1" source="a" style="edgeStyle=orthogonalEdgeStyle;rounded=1;endArrow=block;strokeColor=#4C2B86;fontFamily=Verdana;" target="d">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e3" edge="1" parent="1" source="b" style="edgeStyle=orthogonalEdgeStyle;rounded=1;endArrow=block;strokeColor=#4C2B86;fontFamily=Verdana;" target="e">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e4" edge="1" parent="1" source="c" style="edgeStyle=orthogonalEdgeStyle;rounded=1;endArrow=block;strokeColor=#4C2B86;fontFamily=Verdana;" target="f">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e5" edge="1" parent="1" source="d" style="edgeStyle=orthogonalEdgeStyle;rounded=1;endArrow=block;strokeColor=#4C2B86;fontFamily=Verdana;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;" target="g">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e6" edge="1" parent="1" source="e" style="edgeStyle=orthogonalEdgeStyle;rounded=1;endArrow=block;strokeColor=#4C2B86;fontFamily=Verdana;entryX=0.5;entryY=0;entryDx=0;entryDy=0;" target="h">
+          <mxGeometry relative="1" x="-0.1084" as="geometry">
+            <Array as="points">
+              <mxPoint x="195" y="470" />
+              <mxPoint x="515" y="470" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="e7" edge="1" parent="1" source="f" style="edgeStyle=orthogonalEdgeStyle;rounded=1;endArrow=block;strokeColor=#4C2B86;fontFamily=Verdana;" target="h">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e8" edge="1" parent="1" source="g" style="edgeStyle=orthogonalEdgeStyle;rounded=1;endArrow=block;strokeColor=#4C2B86;fontFamily=Verdana;entryX=0.5;entryY=0;entryDx=0;entryDy=0;exitX=0.5;exitY=1;exitDx=0;exitDy=0;" target="h">
+          <mxGeometry relative="1" x="0.0394" as="geometry">
+            <Array as="points">
+              <mxPoint x="835" y="470" />
+              <mxPoint x="515" y="470" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="e9" edge="1" parent="1" source="h" style="edgeStyle=orthogonalEdgeStyle;rounded=1;endArrow=block;strokeColor=#4C2B86;fontFamily=Verdana;" target="i">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>
