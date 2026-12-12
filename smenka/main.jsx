@@ -226,7 +226,8 @@ function Auth() {
     <button className="btn auth-submit" onClick={() => go('home')}>Войти в демо <Icon name="arrow" /></button>
     <a className="pill entry-link" href="?docs">Документация проекта</a>
     <button className="link-button" onClick={() => go('confirm', {}, 'replace')}>Попробовать вход по коду</button>
-    <a className="faculty-link" href="?faculty">Кабинет УВШЭУ</a>
+    <a className="faculty-link" href="?university">Кабинет вуза</a>
+    <a className="faculty-link" href="?employer">Кабинет работодателя</a>
   </div></div>
   function submit(event) {
     event.preventDefault()
