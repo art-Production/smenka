@@ -11,6 +11,7 @@ import { novelBackgrounds, sceneContext, sceneEvidence, stories } from './novel.
 import { disciplines } from './disciplines.js'
 import { businessLearning } from './shift-learning.js'
 import { Faculty, useEdits } from './faculty.jsx'
+import { PartnerCabinet } from './partner-cabinet.jsx'
 import { Icon } from './icons.jsx'
 
 const Demo = createContext(null)
@@ -147,7 +148,10 @@ function App() {
   }
 
   const value = { route, setRoute, go, back, saved, update, start, answers, answer, advance, historyKind, setHistoryKind, edits, tileView, setTileView }
-  if (new URLSearchParams(location.search).has('faculty')) return <Faculty edits={edits} save={setEdits} />
+  const search = new URLSearchParams(location.search)
+  if (search.has('employer')) return <PartnerCabinet role="employer" />
+  if (search.has('university')) return <PartnerCabinet role="university" />
+  if (search.has('faculty')) return <Faculty edits={edits} save={setEdits} />
   if (new URLSearchParams(location.search).has('docs')) return <ProjectDocs />
 
   const View = views[page]
