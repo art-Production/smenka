@@ -1,4 +1,5 @@
-import { copyFile, mkdir, readFile, readdir } from 'node:fs/promises'
+import { createHash } from 'node:crypto'
+import { copyFile, mkdir, readFile, readdir, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { buildMaterials } from './materials.mjs'
 import { build, context } from 'esbuild'
@@ -38,4 +39,12 @@ if (serve) {
   await project.serve({ servedir: output, host: '127.0.0.1', port: 5173 })
 } else {
   await build(options)
+  const indexPath = join(output, 'index.html')
+  let html = await readFile(indexPath, 'utf8')
+  for (const asset of ['app.js', 'app.css', 'style.css']) {
+    const contents = await readFile(join(output, asset))
+    const version = createHash('sha256').update(contents).digest('hex').slice(0, 12)
+    html = html.replace(`"${asset}"`, `"${asset}?v=${version}"`)
+  }
+  await writeFile(indexPath, html)
 }
